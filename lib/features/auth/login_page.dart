@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../router.dart';
 import '../../widgets/app_logo.dart';
+import '../../models.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -15,6 +16,7 @@ class _LoginPageState extends State<LoginPage> {
   final _emailPhoneCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _obscure = true;
+  UserRole _selectedRole = UserRole.peternak; // default
 
   @override
   void dispose() {
@@ -25,14 +27,19 @@ class _LoginPageState extends State<LoginPage> {
 
   void _onLogin() {
     if (_formKey.currentState?.validate() ?? false) {
-      Navigator.pushReplacementNamed(context, AppRouter.farmerHome);
+      // Route sesuai role
+      if (_selectedRole == UserRole.peternak) {
+        Navigator.pushReplacementNamed(context, AppRouter.farmerHome);
+      } else {
+        Navigator.pushReplacementNamed(context, AppRouter. distributorHome);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom; // tinggi keyboard bila tampil
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
@@ -40,11 +47,9 @@ class _LoginPageState extends State<LoginPage> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             return SingleChildScrollView(
-              // Scroll agar tidak overflow saat keyboard muncul
               padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + bottomInset),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  // Pastikan minimal tinggi setara tinggi viewport agar posisi awal tetap “tengah”
                   minHeight: constraints.maxHeight - bottomInset,
                   maxWidth: 420,
                 ),
@@ -63,6 +68,25 @@ class _LoginPageState extends State<LoginPage> {
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 24),
+                      // Pilih Role
+                      SegmentedButton<UserRole>(
+                        segments: const [
+                          ButtonSegment(
+                            value: UserRole. peternak,
+                            label: Text('Peternak'),
+                            icon: Icon(Icons.person),
+                          ),
+                          ButtonSegment(
+                            value: UserRole.penyetor,
+                            label: Text('Penyetor'),
+                            icon: Icon(Icons.warehouse),
+                          ),
+                        ],
+                        selected: {_selectedRole},
+                        onSelectionChanged: (s) =>
+                            setState(() => _selectedRole = s. first),
+                      ),
+                      const SizedBox(height: 20),
                       Form(
                         key: _formKey,
                         child: Column(
@@ -71,7 +95,7 @@ class _LoginPageState extends State<LoginPage> {
                               controller: _emailPhoneCtrl,
                               textInputAction: TextInputAction.next,
                               decoration: const InputDecoration(
-                                labelText: 'Email / No. HP',
+                                labelText: 'Email / No. HP / Username',
                                 prefixIcon: Icon(Icons.person),
                               ),
                               validator: (v) => (v == null || v.isEmpty)
@@ -108,31 +132,12 @@ class _LoginPageState extends State<LoginPage> {
                                 child: const Text('Login'),
                               ),
                             ),
-                            const SizedBox(height: 12),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Halaman "Daftarkan Peternak" (khusus penyetor) belum tersedia.',
-                                      ),
-                                    ),
-                                  );
-                                },
-                                child: const Text(
-                                  'Daftarkan Peternak (khusus penyetor)',
-                                  textAlign: TextAlign.right,
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                       ),
-                      const Spacer(), // Dorong footer ke bawah saat layar tinggi
+                      const Spacer(),
                       Text(
-                        'v0.2.0',
+                        'v0.3.0',
                         style: Theme.of(context)
                             .textTheme
                             .labelSmall
